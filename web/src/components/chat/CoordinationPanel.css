@@ -1,0 +1,244 @@
+/* CoordinationPanel — Multi-Agent Coordination Visualization */
+
+.coord-panel {
+  background: #f7f8fa;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 8px 0;
+  font-size: 13px;
+  transition: border-color 0.3s ease;
+}
+
+.coord-panel[data-status="running"] {
+  border-left: 3px solid #165dff;
+}
+
+.coord-panel[data-status="completed"] {
+  border-left: 3px solid #00b42a;
+}
+
+.coord-panel[data-status="failed"] {
+  border-left: 3px solid #f53f3f;
+}
+
+/* Header */
+.coord-panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.coord-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #1d2129;
+}
+
+.coord-panel__icon {
+  font-size: 16px;
+}
+
+.coord-panel__pattern {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e8f3ff;
+  color: #165dff;
+}
+
+.coord-panel__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.coord-panel__timer {
+  font-size: 12px;
+  color: #86909c;
+  font-variant-numeric: tabular-nums;
+}
+
+.coord-panel__dismiss {
+  border: none;
+  background: none;
+  color: #86909c;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+.coord-panel__dismiss:hover {
+  color: #1d2129;
+}
+
+/* Progress */
+.coord-panel__progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.coord-panel__progress-bar {
+  flex: 1;
+  height: 4px;
+  background: #e5e6eb;
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+}
+
+.coord-panel__progress-fill {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.coord-panel__progress-fill--completed {
+  background: #00b42a;
+}
+
+.coord-panel__progress-fill--failed {
+  background: #f53f3f;
+}
+
+.coord-panel__progress-fill--running {
+  background: #165dff;
+  animation: coord-progress-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes coord-progress-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.coord-panel__progress-text {
+  font-size: 11px;
+  color: #86909c;
+  white-space: nowrap;
+}
+
+/* Agent List */
+.coord-panel__agents {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.coord-agent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fff;
+  transition: background 0.2s;
+}
+
+.coord-agent--running {
+  background: #e8f3ff;
+}
+
+.coord-agent--completed {
+  background: #e8ffea;
+}
+
+.coord-agent--failed {
+  background: #ffece8;
+}
+
+.coord-agent--pending {
+  background: #fff;
+  opacity: 0.6;
+}
+
+.coord-agent__icon {
+  font-size: 14px;
+  flex-shrink: 0;
+  width: 20px;
+  text-align: center;
+}
+
+.coord-agent__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.coord-agent__name {
+  font-weight: 500;
+  color: #1d2129;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coord-agent__task {
+  font-size: 11px;
+  color: #86909c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coord-agent__status {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.coord-agent__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #e5e6eb;
+  border-top-color: #165dff;
+  border-radius: 50%;
+  animation: coord-spin 0.8s linear infinite;
+}
+
+@keyframes coord-spin {
+  to { transform: rotate(360deg); }
+}
+
+.coord-agent__duration {
+  font-size: 11px;
+  color: #00b42a;
+  font-variant-numeric: tabular-nums;
+}
+
+.coord-agent__error {
+  font-size: 11px;
+  color: #f53f3f;
+  cursor: help;
+}
+
+.coord-agent__waiting {
+  font-size: 11px;
+  color: #c9cdd4;
+}
+
+/* Summary */
+.coord-panel__summary {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.coord-panel__summary--completed {
+  background: #e8ffea;
+  color: #00b42a;
+}
+
+.coord-panel__summary--failed {
+  background: #ffece8;
+  color: #f53f3f;
+}

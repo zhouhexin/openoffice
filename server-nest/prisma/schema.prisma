@@ -1,0 +1,414 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String   @id @default(uuid())
+  username             String   @unique
+  passwordHash         String   @map("password_hash") @db.VarChar(255)
+  passwordPlain        String   @default("") @map("password_plain") @db.VarChar(255)
+  displayName          String   @map("display_name")
+  department           String   @default("")
+  role                 String   @default("user")
+  uid                  String   @default(uuid())
+  projectId            String   @default("") @map("project_id")
+  dingtalkOpenId       String   @default("") @map("dingtalk_open_id")
+  dingtalkUnionId      String   @default("") @map("dingtalk_union_id")
+  dingtalkAccessToken  String   @default("") @map("dingtalk_access_token") @db.VarChar(2048)
+  dingtalkTokenExpires Int      @default(0) @map("dingtalk_token_expires")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  sessions    Session[]
+  chatHistory ChatHistory[]
+  memories    UserMemory[]
+  analyses    UserAnalysis[]
+  userAgents  UserAgent[]
+  cosFiles    CosFile[]
+  localFiles  LocalFile[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique @db.VarChar(512)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@map("sessions")
+}
+
+model ChatHistory {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id")
+  role      String   @db.VarChar(20)
+  content   String   @db.Text
+  plugin    String   @default("") @db.VarChar(100)
+  command   String   @default("") @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("chat_history")
+}
+
+model UserMemory {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id")
+  category  String   @default("preference") @db.VarChar(50)
+  key       String   @db.VarChar(255)
+  value     String   @db.Text
+  source    String   @default("auto") @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category, key])
+  @@index([userId])
+  @@map("user_memory")
+}
+
+model UserAnalysis {
+  id          Int      @id @default(autoincrement())
+  userId      String   @map("user_id")
+  summary     String   @db.Text
+  insights    String?  @db.Text
+  periodStart String   @map("period_start") @db.VarChar(20)
+  periodEnd   String   @map("period_end") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_analysis")
+}
+
+model Agent {
+  id               Int      @id @default(autoincrement())
+  platformAgentId  String   @unique @map("platform_agent_id")
+  agentKey         String   @default("") @map("agent_key")
+  name             String
+  iconText         String   @default("") @map("icon_text")
+  iconColor        String   @default("") @map("icon_color")
+  iconUrl          String   @default("") @map("icon_url") @db.VarChar(1024)
+  avatar           String   @default("") @db.VarChar(1024)
+  description      String?  @db.Text
+  type             String   @default("")
+  status           Int      @default(1)
+  isActive         Boolean  @default(true) @map("is_active")
+  syncedAt         DateTime @default(now()) @map("synced_at")
+
+  userAgents UserAgent[]
+  skills     AgentSkill[]
+  mcpServers AgentMcpServer[]
+  prompts    AgentPrompt[]
+
+  @@map("agents")
+}
+
+model UserAgent {
+  userId    String   @map("user_id")
+  agentId   Int      @map("agent_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, agentId])
+  @@map("user_agents")
+}
+
+model AgentSkill {
+  id          Int      @id
+  agentId     Int      @map("agent_id")
+  name        String   @default("")
+  description String?  @db.Text
+  content     String?  @db.LongText
+  syncedAt    DateTime @default(now()) @map("synced_at")
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId])
+  @@map("agent_skills")
+}
+
+model AgentMcpServer {
+  id       Int      @id
+  agentId  Int      @map("agent_id")
+  name     String   @default("")
+  url      String   @default("") @db.VarChar(1024)
+  type     String   @default("")
+  status   Int      @default(1)
+  syncedAt DateTime @default(now()) @map("synced_at")
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId])
+  @@map("agent_mcp_servers")
+}
+
+model AgentPrompt {
+  id          Int      @id
+  agentId     Int      @map("agent_id")
+  name        String   @default("")
+  description String?  @db.Text
+  content     String?  @db.LongText
+  syncedAt    DateTime @default(now()) @map("synced_at")
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId])
+  @@map("agent_prompts")
+}
+
+model CosFile {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  projectId String   @default("") @map("project_id")
+  fileName  String   @map("file_name")
+  relPath   String   @default("") @map("rel_path") @db.VarChar(1024)
+  fileSize  Int      @default(0) @map("file_size")
+  fileType  String   @default("files") @map("file_type")
+  cosKey    String   @map("cos_key") @db.VarChar(500)
+  cosUrl    String   @map("cos_url") @db.VarChar(2048)
+  space     String   @default("personal")
+  mimeType  String   @default("application/octet-stream") @map("mime_type")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([space])
+  @@index([projectId, space])
+  @@index([cosKey])
+  @@map("cos_files")
+}
+
+model LocalFile {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  parentId  String   @default("") @map("parent_id")
+  name      String
+  type      String   @default("file")
+  format    String   @default("")
+  filePath  String   @default("") @map("file_path") @db.VarChar(1024)
+  fileSize  Int      @default(0) @map("file_size")
+  mimeType  String   @default("") @map("mime_type")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, parentId])
+  @@map("local_files")
+}
+
+model ExternalApiKey {
+  id        String   @id @default(uuid())
+  name      String
+  apiKey    String   @unique @map("api_key")
+  projectId String   @map("project_id")
+  scope     String   @default("shared")
+  createdBy String   @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("external_api_keys")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  description String?  @db.Text
+  agentApiUrl String   @default("") @map("agent_api_url")
+  agentApiKey String   @default("") @map("agent_api_key")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("projects")
+}
+
+// ===================== Wiki Knowledge Base =====================
+
+model WikiPage {
+  id          String   @id @default(uuid())
+  projectId   String   @default("") @map("project_id") @db.VarChar(64)
+  userId      String   @default("") @map("user_id") @db.VarChar(64)
+  scope       String   @default("project") @db.VarChar(16) // "project" | "user"
+  path        String   @db.VarChar(500) // relative path, e.g. "wiki/concepts/Transformers.md"
+  title       String   @default("")
+  content     String   @db.LongText // raw markdown
+  pageType    String   @default("other") @map("page_type") // concept | entity | summary | other
+  frontmatter        String?  @db.Text // JSON serialized frontmatter
+  sourceFile         String?  @map("source_file") @db.VarChar(500) // original COS file path
+  sourceFileModified String?  @map("source_file_modified") @db.VarChar(64) // lastModified timestamp from COS
+  sourceFileHash     String?  @map("source_file_hash") @db.VarChar(64) // MD5 hash of source file content
+  scoreQuantity      Float    @default(0) @map("score_quantity")  // data density score (15%)
+  scoreQuality       Float    @default(0) @map("score_quality")   // structural quality score (30%)
+  scoreChange        Float    @default(0) @map("score_change")    // interconnection score (20%)
+  scoreValue         Float    @default(0) @map("score_value")     // practical value score (35%)
+  scoreTotal         Float    @default(0) @map("score_total")     // weighted total
+  queryHitCount      Int      @default(0) @map("query_hit_count") // times hit in Q&A queries
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  audits WikiAudit[]
+
+  @@unique([projectId, userId, scope, path])
+  @@index([projectId, scope])
+  @@index([userId, scope])
+  @@index([projectId, userId, scope, sourceFile], map: "wiki_pages_source_file_idx")
+  @@map("wiki_pages")
+}
+
+model WikiAudit {
+  id           String   @id // format: YYYYMMDD-HHMMSS-XXXX
+  pageId       String   @map("page_id")
+  projectId    String   @default("") @map("project_id")
+  userId       String   @default("") @map("user_id")
+  target       String   @db.VarChar(500) // wiki page path
+  targetLines  String   @default("") @map("target_lines") // JSON [startLine, endLine]
+  anchorBefore String   @map("anchor_before") @db.Text
+  anchorText   String   @map("anchor_text") @db.Text
+  anchorAfter  String   @map("anchor_after") @db.Text
+  severity     String   @default("warn") // info | suggest | warn | error
+  author       String   @default("")
+  source       String   @default("web-viewer") // web-viewer | manual
+  comment      String   @db.Text
+  resolution   String?  @db.Text
+  status       String   @default("open") // open | resolved
+  createdAt    DateTime @default(now()) @map("created_at")
+  resolvedAt   DateTime? @map("resolved_at")
+
+  page WikiPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId])
+  @@index([projectId, status])
+  @@index([userId, status])
+  @@map("wiki_audits")
+}
+
+model WikiLog {
+  id        Int      @id @default(autoincrement())
+  projectId String   @default("") @map("project_id")
+  userId    String   @default("") @map("user_id")
+  scope     String   @default("project")
+  operation String   // compile | ingest | query | lint | audit
+  summary   String   @db.Text
+  details   String?  @db.LongText // JSON
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([projectId, scope])
+  @@index([userId, scope])
+  @@map("wiki_logs")
+}
+
+model WikiChatMessage {
+  id         String   @id @default(uuid())
+  projectId  String   @default("") @map("project_id") @db.VarChar(64)
+  userId     String   @default("") @map("user_id") @db.VarChar(64)
+  scope      String   @default("project") @db.VarChar(16) // "project" | "user"
+  role       String   @db.VarChar(16) // "user" | "assistant"
+  content    String   @db.LongText
+  references String?  @db.Text // JSON: [{path,title},...]
+  steps      String?  @db.Text // JSON: [{step,message,done},...]
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([projectId, userId, scope, createdAt])
+  @@map("wiki_chat_messages")
+}
+
+model WikiLlmConfig {
+  id        String   @id @default(uuid())
+  projectId String   @default("") @map("project_id") @db.VarChar(64)
+  userId    String   @default("") @map("user_id") @db.VarChar(64)
+  scope     String   @default("project") @db.VarChar(16) // "project" | "user"
+  role      String   @default("analysis") @db.VarChar(16) // "analysis" | "vision"
+  name      String   @default("") @db.VarChar(128)
+  provider  String   @default("openai_compatible") @db.VarChar(64)
+  apiUrl    String   @default("") @map("api_url") @db.VarChar(1024)
+  apiKey    String   @default("") @map("api_key") @db.VarChar(512)
+  model     String   @default("gpt-4o-mini") @db.VarChar(128)
+  isActive  Boolean  @default(false) @map("is_active")
+  options   String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId, userId, scope, role])
+  @@map("wiki_llm_configs")
+}
+
+model WikiSkill {
+  id        String   @id @default(uuid())
+  projectId String   @default("") @map("project_id") @db.VarChar(64)
+  name      String   @db.VarChar(200)
+  content   String   @db.Text
+  sortOrder Int      @default(0) @map("sort_order")
+  isBuiltin Boolean  @default(false) @map("is_builtin")
+  source    String   @default("builtin") @map("source") @db.VarChar(32) // builtin | agent
+  agentId   String?  @map("agent_id") @db.VarChar(64) // AI Agent platform agent ID
+  agentName String?  @map("agent_name") @db.VarChar(100) // Agent display name for UI tabs
+  skillType String   @default("ingest") @map("skill_type") @db.VarChar(32) // ingest | query | both
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId])
+  @@index([projectId, source])
+  @@index([projectId, agentId])
+  @@map("wiki_skills")
+}
+
+model WikiPrompt {
+  id        String   @id @default(uuid())
+  projectId String   @default("") @map("project_id") @db.VarChar(64)
+  name      String   @db.VarChar(200)
+  promptKey String   @map("prompt_key") @db.VarChar(100)
+  content   String   @db.Text
+  isBuiltin Boolean  @default(false) @map("is_builtin")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([projectId, promptKey])
+  @@map("wiki_prompts")
+}
+
+model WikiIngestTask {
+  id             String   @id @default(uuid())
+  projectId      String   @map("project_id") @db.VarChar(64)
+  userId         String   @map("user_id") @db.VarChar(64)
+  scope          String   @db.VarChar(16)
+  status         String   @default("pending") @db.VarChar(16) // pending | running | paused | completed | failed
+  totalFiles     Int      @default(0) @map("total_files")
+  processedFiles Int      @default(0) @map("processed_files")
+  totalTokens    Int      @default(0) @map("total_tokens")
+  filePaths      String   @db.LongText // JSON: all file paths
+  completedPaths String   @map("completed_paths") @db.LongText // JSON: processed file paths
+  createdPaths   String   @map("created_paths") @db.LongText // JSON: generated wiki page paths
+  errorLog       String?  @map("error_log") @db.LongText // JSON: [{filePath, error}]
+  cleanOldPages  Boolean  @default(false) @map("clean_old_pages")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId, userId, scope, status])
+  @@map("wiki_ingest_tasks")
+}

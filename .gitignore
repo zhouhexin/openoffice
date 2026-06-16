@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.production
+.DS_Store
+.idea/
+*.log
+.vite-temp/
+server-nest/dist/
+storage/
+
+# CodeGraph local index
+.codegraph/
